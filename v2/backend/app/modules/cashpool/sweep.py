@@ -15,6 +15,30 @@ from .rails import PaymentRail
 
 REASONS = {"zero": SweepReason.ZERO, "fixed": SweepReason.TARGET, "forecast": SweepReason.FORECAST}
 
+COLLATERAL_PCT = Decimal("0.5")
+
+
+class CollateralLockError(ValueError):
+    """Tentativa de movimentação que fere a reserva de lastro operacional de 50%."""
+
+
+def collateral_reserve(balance) -> Decimal:
+    return q2(d(balance) * COLLATERAL_PCT)
+
+
+def available_balance(balance) -> Decimal:
+    return q2(d(balance) - collateral_reserve(balance))
+
+
+def assert_withdrawal_allowed(balance, amount) -> Decimal:
+    available = available_balance(balance)
+    if d(amount) > available:
+        raise CollateralLockError(
+            f"trava de lastro de 50%: retirada de {q2(amount)} excede o limite disponível de {available} "
+            f"(saldo_total {q2(balance)} - reserva_lastro_50 {collateral_reserve(balance)})"
+        )
+    return available
+
 
 class SweepEngine:
     def __init__(self, db: Session, fx: FXProvider, rail: PaymentRail) -> None:

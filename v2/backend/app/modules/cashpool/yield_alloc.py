@@ -11,6 +11,20 @@ from .fx import FXProvider
 from .models import CashPool, CashPosition, PoolMember, YieldAccrual
 from .money import d, q2, q4
 
+BASE_252 = Decimal("252")
+
+
+def index_daily_factor(selic_rate, cdi_rate, weight_selic, weight_cdi) -> Decimal:
+    """Fator diário capitalizável na base 252 a partir dos percentuais de SELIC + CDI."""
+    annual = (d(selic_rate) * d(weight_selic) + d(cdi_rate) * d(weight_cdi)) / Decimal("100")
+    if annual < 0:
+        raise ValueError("taxa efetiva anual não pode ser negativa")
+    return ((Decimal("1") + annual) ** (Decimal("1") / BASE_252)) - Decimal("1")
+
+
+def daily_yield(balance, factor) -> Decimal:
+    return q2(d(balance) * factor)
+
 
 class YieldAllocator:
     def __init__(self, db: Session, fx: FXProvider) -> None:
