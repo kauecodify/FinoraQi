@@ -35,6 +35,9 @@ def get_db() -> Iterator[Session]:
 def init_db() -> None:
     from app.db import models  # noqa: F401
     from app.db.base import Base
+    from app.modules.audit_cvm import models as audit_models  # noqa: F401
     from app.modules.cashpool import models as cashpool_models  # noqa: F401
+    from app.modules.regulated_bridges import models as bridge_models  # noqa: F401
+    from app.modules.whitelabel import models as whitelabel_models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)

@@ -9,9 +9,13 @@ from app.api.v1 import ai, auth, automl, data, finance, flags, payments, score
 from app.core.config import get_settings
 from app.core.jobs import jobs
 from app.core.websocket import manager
-from app.db.session import init_db
+from app.db.session import SessionLocal, init_db
 from app.ml.scoring import NUMBA_AVAILABLE, warmup
+from app.modules.audit_cvm.router import router as audit_router
 from app.modules.cashpool.router import router as cashpool_router
+from app.modules.cashpool.totalized import router as totalized_router
+from app.modules.regulated_bridges.router import router as regulated_router
+from app.modules.whitelabel.router import router as whitelabel_router
 
 
 @asynccontextmanager
@@ -19,6 +23,10 @@ async def lifespan(_: FastAPI):
     settings = get_settings()
     if settings.auto_create_tables:
         init_db()
+        from app.db.seed_whitelabels import seed_whitelabels
+
+        with SessionLocal() as db:
+            seed_whitelabels(db)
     Path(settings.models_dir).mkdir(parents=True, exist_ok=True)
     warmup()
     yield
@@ -41,6 +49,10 @@ def create_app() -> FastAPI:
     for module in (auth, finance, payments, score, flags, data, ai, automl):
         api.include_router(module.router)
     api.include_router(cashpool_router)
+    api.include_router(totalized_router)
+    api.include_router(whitelabel_router)
+    api.include_router(audit_router)
+    api.include_router(regulated_router)
 
     @api.get("/health", tags=["health"])
     def health():

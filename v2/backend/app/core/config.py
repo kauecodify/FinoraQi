@@ -25,6 +25,14 @@ class Settings(BaseSettings):
     fx_provider: str = "static"
     max_upload_mb: int = 20
 
+    cvm_custodian_provider: str = "sandbox"
+    cvm_custodian_endpoint: str | None = None
+    cvm_custodian_api_key: str | None = None
+    bacen_baas_provider: str = "sandbox"
+    bacen_baas_endpoint: str | None = None
+    bacen_baas_api_key: str | None = None
+    baas_webhook_secret: str = Field(default="dev-baas-webhook-secret-troque-em-producao-0123456789", min_length=16)
+
     default_feature_flags: dict[str, bool] = {
         "cashpool.enabled": True,
         "cashpool.sweep": True,
