@@ -130,7 +130,33 @@
       obligations: (id, obligations) => post(`/cashpool/pools/${id}/obligations`, { obligations }),
       netting: (id, cycleDate, dryRun) => post(`/cashpool/pools/${id}/netting`, { cycle_date: cycleDate, dry_run: !!dryRun }),
       yieldAlloc: (id, body) => post(`/cashpool/pools/${id}/yield`, body),
-      history: (id) => get(`/cashpool/pools/${id}/history`)
+      history: (id) => get(`/cashpool/pools/${id}/history`),
+      totalized: {
+        summary: () => get('/cashpool/totalized/summary'),
+        rates: () => get('/cashpool/totalized/rates'),
+        setRates: (body) => post('/cashpool/totalized/rates', body),
+        deposit: (body) => post('/cashpool/totalized/deposit', body),
+        withdraw: (body) => post('/cashpool/totalized/withdraw', body),
+        accrue: (body) => post('/cashpool/totalized/accrue-yield', body),
+        ledger: (slug) => get(`/cashpool/totalized/ledger/${encodeURIComponent(slug)}`)
+      }
+    },
+    whitelabel: {
+      registry: () => get('/whitelabel/registry'),
+      theme: (slug) => get(`/whitelabel/${encodeURIComponent(slug)}/theme`)
+    },
+    audit: {
+      verifyChain: (slug) => get(`/audit/verify-chain/${encodeURIComponent(slug)}`),
+      alerts: (slug) => get(`/audit/alerts?tenant_slug=${encodeURIComponent(slug)}`),
+      dossier: (slug) => get(`/audit/regulatory-dossier${slug ? `?tenant_slug=${encodeURIComponent(slug)}` : ''}`)
+    },
+    regulated: {
+      cvmSyncNav: (slug) => post('/regulated/cvm/sync-nav', { tenant_slug: slug || null }),
+      cvmVerifyCollateral: (slug) => post('/regulated/cvm/verify-collateral', { tenant_slug: slug || null }),
+      cvmDossier: (slug) => get(`/regulated/cvm/regulatory-dossier${slug ? `?tenant_slug=${encodeURIComponent(slug)}` : ''}`),
+      provisionEscrow: (slug) => post('/regulated/bacen/escrow-accounts/provision', { tenant_slug: slug || null }),
+      settlement: (body) => post('/regulated/bacen/settlement/execute', body),
+      reconcile: (slug) => post('/regulated/bacen/reconcile', { tenant_slug: slug || null })
     }
   };
 })();

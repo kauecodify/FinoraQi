@@ -4,18 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FinoraQi v2 · Plataforma</title>
-<meta name="theme-color" content="#1a1a2e">
+<meta name="theme-color" content="#2B3A67">
 <link rel="icon" href="assets/img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
-  --cyan: #00d4ff; --purple: #7b2cbf; --violet: #b700ff; --gold: #ffd700; --gold-2: #ffb700;
-  --ink: #1a1a2e; --green: #10b981; --red: #ef4444; --text: #e2e8f0;
+  --cyan: #4A6BFF; --purple: #2DCC80; --violet: #7C9CFF; --gold: #FF8C42; --gold-2: #ff9e5e;
+  --ink: #1B2440; --green: #2DCC80; --red: #ef4444; --text: #e2e8f0;
+  --navy: #2B3A67;
   --surface: rgba(255,255,255,.03); --surface-2: rgba(255,255,255,.06); --line: rgba(255,255,255,.08);
   --muted: rgba(226,232,240,.62); --grad: linear-gradient(135deg, var(--cyan), var(--purple)); --radius: 14px;
 }
+[data-segment="B2G"] { --grad: linear-gradient(135deg, #1E5C48, #2DCC80); }
+[data-segment="B2B"] { --grad: linear-gradient(135deg, #2B3A67, #4A6BFF); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: 'Inter', system-ui, sans-serif; background: var(--ink); color: var(--text); line-height: 1.55; min-height: 100vh; -webkit-font-smoothing: antialiased; }
 a { color: var(--cyan); text-decoration: none; }
@@ -158,6 +161,7 @@ svg.spark { width: 100%; height: 120px; }
       <a href="#score">Score de crédito</a>
       <a href="#automl">Dados e AutoML</a>
       <a href="#cashpool">CashPool B2B</a>
+      <a href="#infra">Infra Totalizada CVM</a>
       <a href="#settings">Feature flags</a>
     </nav>
     <div class="who">
@@ -287,6 +291,92 @@ svg.spark { width: 100%; height: 120px; }
       <div class="card"><h3>Histórico</h3><div id="poolHistory"><p class="empty">Sem operações.</p></div></div>
     </section>
 
+    <!-- infra totalizada -->
+    <section class="view" data-view="infra">
+      <header class="page"><div><h2>Infraestrutura Totalizada &amp; Auditoria CVM/BACEN</h2>
+        <p>30 whitelabels (10 B2B · 10 B2C · 10 B2G) com segregação patrimonial (Res. CVM 175), lastro de 50% e ledger imutável SHA-256.</p></div>
+        <button class="btn btn-ghost btn-sm" data-action="infra-refresh" type="button">Atualizar</button></header>
+
+      <div class="card">
+        <div class="form-row" style="grid-template-columns:minmax(180px,1.2fr) minmax(180px,1.4fr) auto">
+          <label>Visão<select id="wlSegment">
+            <option value="">Master · FinoraQi Core (Totalizada)</option>
+            <option value="B2B">B2B Corporativo (10)</option>
+            <option value="B2C">B2C Varejo (10)</option>
+            <option value="B2G">B2G Governamental (10)</option>
+          </select></label>
+          <label>Whitelabel<select id="wlSelect"><option value="">— Consolidação do segmento / Master —</option></select></label>
+          <button class="btn btn-gold" data-action="infra-apply" type="button">Aplicar marca</button>
+        </div>
+        <p class="mono" id="wlThemeInfo" style="font-size:.72rem;color:var(--muted)">Visão Master: consolida TVL global por segmento sem misturar livros-razão.</p>
+      </div>
+
+      <div class="grid g4" id="infraKpis"></div>
+
+      <div class="card">
+        <h3>FIDC FinoraQi · Rendimento em tempo real <span>pro-rata base 252 · SELIC + CDI</span></h3>
+        <div class="grid g4">
+          <div class="kpi"><small>Valor da cota (tick ao vivo)</small><strong class="mono" id="fidcQuota">—</strong></div>
+          <div class="kpi"><small>Rendimento 50% livre (ao vivo)</small><strong class="mono" id="fidcLive" style="color:var(--green)">—</strong></div>
+          <div class="kpi"><small>50% sob custódia (lastro)</small><strong class="mono" id="fidcCustody" style="color:var(--gold)">—</strong></div>
+          <div class="kpi"><small>Taxa efetiva (a.a.)</small><strong class="mono" id="fidcRate">—</strong></div>
+        </div>
+        <div class="meter"><i id="fidcBar" style="width:50%;background:linear-gradient(90deg,var(--gold) 0 50%,var(--green) 50% 100%)"></i></div>
+        <p class="mono" style="font-size:.72rem;color:var(--muted)">Barra: 50% retidos como lastro operacional sob custódia · 50% com liquidez livre rendendo.</p>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button class="btn btn-gold btn-sm" data-action="infra-accrue" type="button">Registrar accrual diário</button>
+          <button class="btn btn-ghost btn-sm" data-action="cvm-sync" type="button">Sincronizar Custodiante CVM</button>
+          <button class="btn btn-ghost btn-sm" data-action="baas-provision" type="button">Provisionar Escrow BACEN</button>
+          <button class="btn btn-ghost btn-sm" data-action="baas-reconcile" type="button">Conciliar Conta BaaS BACEN</button>
+          <button class="btn btn-ghost btn-sm" data-action="infra-verify" type="button">Verificar Cadeia CVM &amp; Exportar Dossiê</button>
+        </div>
+      </div>
+
+      <div class="grid g2">
+        <div class="card"><h3>Matriz dos 3 segmentos <span>TVL · lastro · liquidez livre</span></h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Whitelabel</th><th>Segmento</th><th style="text-align:right">TVL</th><th style="text-align:right">Lastro 50%</th><th style="text-align:right">Livre</th><th style="text-align:right">Rend. dia</th></tr></thead>
+            <tbody id="infraMatrix"></tbody></table></div>
+        </div>
+        <div class="card"><h3>Pontes reguladas &amp; alertas <span>status CVM / BACEN · PLD-COAF</span></h3>
+          <div id="bridgeStatus" class="grid" style="gap:.4rem"></div>
+          <div id="infraOut"><p class="empty">Execute uma ação nas pontes ou no simulador.</p></div>
+        </div>
+      </div>
+
+      <div class="grid g2">
+        <form class="card" id="depForm">
+          <h3>Simulador de aporte <span>KYC/PLD por segmento + trava de 50%</span></h3>
+          <div class="form-row">
+            <label>Whitelabel<select id="depTenant"></select></label>
+            <label>Titular<input name="holder_name" value="Titular Demo" required></label>
+            <label>CPF / CNPJ<input name="document_id" placeholder="somente dígitos" required></label>
+            <label>Valor (R$)<input name="amount" type="number" step="0.01" min="0.01" value="5000" required></label>
+            <label>Lastro declarado (R$)<input name="declared_backing" type="number" step="0.01" min="0" value="5000"></label>
+            <label>Perfil (suitability)<select name="suitability_profile"><option>conservador</option><option>moderado</option><option>adequado</option><option>sofisticado</option></select></label>
+          </div>
+          <div class="form-row" id="b2gFields" style="display:none">
+            <label>Nº do Empenho (B2G)<input name="empenho_number" placeholder="2024NE000123"></label>
+            <label>Dotação Orçamentária (B2G)<input name="dotacao_orcamentaria" placeholder="08.122-2024-05.001"></label>
+          </div>
+          <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-gold" type="submit">Aportar com auditoria</button>
+            <label style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" name="pep" style="width:auto"> PEP</label>
+          </div>
+        </form>
+        <form class="card" id="wdForm">
+          <h3>Teste de bloqueio (resgate vs. lastro 50%)</h3>
+          <div class="form-row">
+            <label>Whitelabel<select id="wdTenant"></select></label>
+            <label>CPF / CNPJ<input name="document_id" placeholder="titular do aporte" required></label>
+            <label>Valor (R$)<input name="amount" type="number" step="0.01" min="0.01" value="999999" required></label>
+          </div>
+          <button class="btn btn-ghost" type="submit">Tentar resgate acima da trava (HTTP 422)</button>
+          <div id="auditBox" class="grid" style="gap:.4rem;margin-top:.4rem"><p class="empty">Alertas PLD/COAF e selo do ledger aparecem aqui.</p></div>
+        </form>
+      </div>
+    </section>
+
     <!-- settings -->
     <section class="view" data-view="settings">
       <header class="page"><div><h2>Feature flags</h2><p>Liberação gradual por tenant. Somente administradores podem alterar.</p></div></header>
@@ -378,6 +468,7 @@ svg.spark { width: 100%; height: 120px; }
     score: () => {},
     automl: loadModels,
     cashpool: loadPools,
+    infra: loadInfra,
     settings: loadFlags
   };
 
@@ -692,6 +783,194 @@ svg.spark { width: 100%; height: 120px; }
     }
   };
 
+  /* ---------- infra totalizada & auditoria CVM ---------- */
+  const infra = { registry: null, summary: null, slug: '', segment: '', ticker: null, liveAccrued: 0, lastTick: 0 };
+
+  function tenantsOf(segment) {
+    const r = infra.registry;
+    if (!r) return [];
+    return segment ? (r.by_segment[segment] || []) : Object.values(r.by_segment).flat();
+  }
+
+  function currentTotals() {
+    const s = infra.summary;
+    if (!s) return null;
+    if (infra.slug) return s.whitelabels.find((w) => w.slug === infra.slug) || null;
+    if (infra.segment) return s.by_segment[infra.segment] || null;
+    return s.global;
+  }
+
+  function fillWlSelect() {
+    const sel = $('#wlSelect');
+    const list = tenantsOf(infra.segment);
+    sel.innerHTML = '<option value="">— Consolidação do segmento / Master —</option>' +
+      list.map((t) => `<option value="${esc(t.slug)}" ${t.slug === infra.slug ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+    const dep = $('#depTenant'), wd = $('#wdTenant');
+    const opts = tenantsOf('').map((t) => `<option value="${esc(t.slug)}" data-segment="${esc(t.segment)}">${esc(t.segment)} · ${esc(t.name)}</option>`).join('');
+    dep.innerHTML = opts; wd.innerHTML = opts;
+    if (infra.slug) { dep.value = infra.slug; wd.value = infra.slug; }
+  }
+
+  async function applyTheme() {
+    if (!infra.slug) {
+      ['--brand-primary', '--brand-accent', '--brand-grad'].forEach((v) => document.documentElement.style.removeProperty(v));
+      document.body.removeAttribute('data-segment');
+      $('#wlThemeInfo').textContent = 'Visão Master: consolida TVL global por segmento sem misturar livros-razão.';
+      return;
+    }
+    const theme = await F.whitelabel.theme(infra.slug);
+    const vars = theme.css_variables || {};
+    Object.entries(vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+    document.body.setAttribute('data-segment', theme.segment);
+    $('#wlThemeInfo').innerHTML = `${theme.logo_svg.replace('width="48" height="48"', 'width="18" height="18" style="vertical-align:-3px"')} ` +
+      `<b>${esc(theme.name)}</b> · ${esc(theme.segment)} · taxa adm ${esc(theme.fees.admin_fee_bps)} bps · spread ${esc(theme.fees.spread_bps)} bps · limite varejo ${brl(theme.compliance.retail_limit)}`;
+  }
+
+  async function refreshInfra() {
+    infra.summary = await F.cashpool.totalized.summary();
+    const t = currentTotals();
+    const s = infra.summary;
+    if (t) {
+      $('#infraKpis').innerHTML = [
+        ['TVL Total', brl(t.tvl)], ['Lastro Retido (50% bloqueado)', brl(t.reserve_50)],
+        ['Liquidez Disponível (50% livre)', brl(t.free_liquidity)], ['Taxa (SELIC + CDI)', `${num(s.rate.effective_annual_pct, 4)}% a.a.`],
+        ['Rendimento diário estimado', brl(t.daily_yield_estimate)], ['Whitelabels ativos', s.global.tenants]
+      ].map(([k, v]) => `<div class="card kpi"><small>${k}</small><strong>${esc(v)}</strong></div>`).join('');
+      $('#fidcCustody').textContent = brl(t.reserve_50);
+      $('#fidcRate').textContent = `${num(s.rate.effective_annual_pct, 4)}%`;
+      infra.liveRatePerSec = Number(t.daily_yield_estimate) / 86400;
+      infra.liveBase = Number(t.free_liquidity);
+      infra.liveAccrued = 0; infra.lastTick = Date.now();
+      $('#fidcLive').textContent = brl(infra.liveBase);
+      $('#fidcQuota').textContent = '100.000000';
+    }
+    $('#infraMatrix').innerHTML = s.whitelabels.map((w) => `<tr><td>${esc(w.name)}<br><span class="mono" style="font-size:.7rem;color:var(--muted)">${esc(w.slug)}</span></td>
+      <td>${pill(w.segment === 'B2G' ? 'ok' : w.segment === 'B2B' ? 'info' : 'warn', w.segment)}</td>
+      <td class="num">${num(w.tvl)}</td><td class="num" style="color:var(--gold)">${num(w.reserve_50)}</td>
+      <td class="num" style="color:var(--green)">${num(w.free_liquidity)}</td><td class="num">${num(w.daily_yield_estimate)}</td></tr>`).join('');
+    await loadAuditBox();
+  }
+
+  async function loadAuditBox() {
+    const chain = infra.slug ? await F.audit.verifyChain(infra.slug) : null;
+    const alerts = await F.audit.alerts(infra.slug || '');
+    const seal = chain
+      ? `${pill(chain.valid ? 'ok' : 'bad', chain.valid ? 'ledger íntegro' : 'ledger adulterado')} <span class="mono" style="font-size:.68rem">${esc((chain.head || '').slice(0, 16))}…</span>`
+      : pill('info', `${infra.summary.global.tenants} livros-razão isolados`);
+    $('#bridgeStatus').innerHTML = `
+      <div>${pill('info', 'CVM Custodiante')} ${pill('ok', 'sandbox pronto')} · ${pill('info', 'BACEN BaaS')} ${pill('ok', 'sandbox pronto')}</div>
+      <div>${seal} <span style="font-size:.78rem;color:var(--muted)">SHA-256 encadeado</span></div>
+      <div>${pill(alerts.total ? 'bad' : 'ok', `${alerts.total} alertas PLD/COAF`)}</div>`;
+    $('#auditBox').innerHTML = alerts.total
+      ? alerts.alerts.slice(0, 6).map((a) => `<div class="insight ${a.severity === 'high' ? 'alert' : 'warning'}"><b>${esc(a.type)}</b><span>${esc(a.tenant)} · ${esc(a.message)}</span></div>`).join('')
+      : '<p class="empty">Nenhum alerta PLD/COAF ativo.</p>';
+  }
+
+  function startTicker() {
+    clearInterval(infra.ticker);
+    infra.ticker = setInterval(() => {
+      if (!infra.liveRatePerSec) return;
+      infra.liveAccrued += infra.liveRatePerSec;
+      $('#fidcLive').textContent = brl(infra.liveBase + infra.liveAccrued);
+      $('#fidcQuota').textContent = (100 + (infra.liveAccrued / (infra.liveBase || 1)) * 100).toFixed(6);
+    }, 1000);
+  }
+
+  async function loadInfra() {
+    if (!infra.registry) infra.registry = await F.whitelabel.registry();
+    fillWlSelect();
+    await refreshInfra();
+    startTicker();
+  }
+
+  $('#wlSegment').addEventListener('change', () => {
+    infra.segment = $('#wlSegment').value; infra.slug = '';
+    fillWlSelect(); applyTheme(); refreshInfra().catch((e) => toast(e.message, true));
+  });
+  $('#wlSelect').addEventListener('change', () => {
+    infra.slug = $('#wlSelect').value;
+    applyTheme().then(() => refreshInfra()).catch((e) => toast(e.message, true));
+  });
+  $('#depTenant').addEventListener('change', () => {
+    const opt = $('#depTenant').selectedOptions[0];
+    $('#b2gFields').style.display = opt && opt.dataset.segment === 'B2G' ? 'grid' : 'none';
+  });
+
+  $('#depForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    f.pep = !!f.pep;
+    if (!f.empenho_number) delete f.empenho_number;
+    if (!f.dotacao_orcamentaria) delete f.dotacao_orcamentaria;
+    busy($('button[type=submit]', e.target), async () => {
+      const r = await F.cashpool.totalized.deposit(f);
+      $('#infraOut').innerHTML = `<div style="display:flex;gap:.5rem;flex-wrap:wrap">${pill('ok', 'aporte registrado')} ${pill('info', r.segment)}</div>
+        <table><tbody>
+        <tr><td>Conta isolada</td><td class="num">${esc(r.account)}</td></tr>
+        <tr><td>Saldo</td><td class="num">${brl(r.balance)}</td></tr>
+        <tr><td>Lastro retido (50%)</td><td class="num" style="color:var(--gold)">${brl(r.reserve_50)}</td></tr>
+        <tr><td>Liquidez livre</td><td class="num" style="color:var(--green)">${brl(r.available)}</td></tr>
+        <tr><td>Flags</td><td>${(r.flags || []).map((x) => pill('warn', x)).join(' ') || '—'}</td></tr>
+        <tr><td>Alertas</td><td>${(r.alerts || []).map((x) => pill('bad', x)).join(' ') || 'nenhum'}</td></tr>
+        <tr><td>Ledger</td><td class="mono" style="font-size:.68rem">${esc(r.ledger_entry_hash.slice(0, 24))}…</td></tr>
+        </tbody></table>`;
+      refreshInfra().catch(() => {});
+    });
+  });
+
+  $('#wdForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    busy($('button[type=submit]', e.target), async () => {
+      const r = await F.cashpool.totalized.withdraw(f);
+      $('#infraOut').innerHTML = `<div>${pill('ok', 'resgate executado')}</div><p class="mono" style="font-size:.78rem">Novo saldo ${brl(r.balance)} · lastro ${brl(r.reserve_50)} · livre ${brl(r.available)}</p>`;
+      refreshInfra().catch(() => {});
+    });
+  });
+
+  const infraActions = {
+    'infra-refresh': refreshInfra,
+    'infra-apply': applyTheme,
+    'infra-accrue': async () => {
+      const r = await F.cashpool.totalized.accrue({ tenant_slug: infra.slug || null });
+      $('#infraOut').innerHTML = `<div>${pill('ok', `accrual: ${r.accrued_accounts} contas`)}</div>
+        <p class="mono" style="font-size:.78rem">Total rendido ${brl(r.total_accrued)} · fator diário ${esc(r.daily_factor)} · SELIC ${esc(r.rate.selic_rate)}% + CDI ${esc(r.rate.cdi_rate)}%</p>`;
+      refreshInfra().catch(() => {});
+    },
+    'cvm-sync': async () => {
+      const r = await F.regulated.cvmSyncNav(infra.slug);
+      const first = r.results[0] || {};
+      $('#infraOut').innerHTML = `<div>${pill('ok', `NAV sincronizado (${r.synced} whitelabels)`)}</div>
+        <p class="mono" style="font-size:.72rem">Provedor ${esc(r.provider)} · recibo ${esc((first.receipt_hash || '').slice(0, 32))}…</p>`;
+    },
+    'baas-provision': async () => {
+      const r = await F.regulated.provisionEscrow(infra.slug);
+      const first = r.accounts[0] || {};
+      $('#infraOut').innerHTML = `<div>${pill('ok', `${r.provisioned} contas escrow provisionadas`)}</div>
+        <p class="mono" style="font-size:.72rem">${esc(first.tenant_slug || '')} · ISPB ${esc(first.ispb || '')} · conta ${esc(first.account_number || '')} · Pix ${esc(first.pix_key || '')}</p>`;
+    },
+    'baas-reconcile': async () => {
+      const r = await F.regulated.reconcile(infra.slug);
+      $('#infraOut').innerHTML = `<div>${pill(r.matched ? 'ok' : 'bad', r.matched ? `conciliação ok (${r.reconciled} contas)` : 'divergências encontradas')}</div>
+        <table><tbody>${(r.results || []).slice(0, 6).map((x) => `<tr><td class="mono" style="font-size:.72rem">${esc(x.tenant)}</td><td class="num">${num(x.internal_balance)}</td><td class="num">${num(x.provider_balance)}</td><td>${pill(x.matched ? 'ok' : 'bad', x.difference)}</td></tr>`).join('')}</tbody></table>`;
+    },
+    'infra-verify': async () => {
+      const slug = infra.slug || (infra.registry.by_segment[infra.segment]?.[0] || infra.registry.by_segment.B2B[0]).slug;
+      const chain = await F.audit.verifyChain(slug);
+      const dossier = await F.audit.dossier(infra.slug || null);
+      const dl = (content, name, type) => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([content], { type })); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+      };
+      dl(JSON.stringify(dossier, null, 2), `dossie_cvm_${(dossier.checksum || '').slice(0, 8)}.json`, 'application/json');
+      dl(dossier.csv, 'dossie_cvm.csv', 'text/csv');
+      $('#infraOut').innerHTML = `<div>${pill(chain.valid ? 'ok' : 'bad', chain.valid ? 'cadeia SHA-256 íntegra' : 'CADEIA ADULTERADA')}</div>
+        <p class="mono" style="font-size:.72rem">Tenant ${esc(chain.tenant_id)} · ${chain.entries} registros · head ${esc((chain.head || '').slice(0, 24))}…</p>
+        <p class="mono" style="font-size:.72rem">Dossiê ${esc(dossier.checksum.slice(0, 24))}… (JSON + CSV baixados)</p>`;
+      loadAuditBox().catch(() => {});
+    }
+  };
+
   /* ---------- flags ---------- */
   async function loadFlags() {
     const flags = await F.flags.list();
@@ -708,6 +987,7 @@ svg.spark { width: 100%; height: 120px; }
   const actions = {
     ...automlActions,
     ...poolActions,
+    ...infraActions,
     'refresh-overview': loadOverview,
     benchmark: async () => {
       const r = await F.payments.benchmark(10000);
